@@ -54,3 +54,6 @@ docs/referencias/Apostila*.pdf
 
 # Gerador local do PDF do relatorio: ferramenta de quem edita, fora do repositorio.
 docs/gerar_relatorio.py
+
+# Roteiro do video de defesa: documento interno da equipe, fora do repositorio.
+docs/roteiro_defesa.md

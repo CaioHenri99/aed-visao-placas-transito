@@ -217,7 +217,6 @@ aed-visao-placas-transito/
 │   ├── arquitetura_pipeline.png       # diagrama da linha de base, gerado pelo notebook da N1
 │   ├── pipeline_classico_n1.md        # a N1 em detalhe: dataset, pipeline, parâmetros, resultados
 │   ├── relatorio_tecnico_parcial.pdf  # relatório técnico do PP1
-│   ├── roteiro_defesa.md              # respostas às perguntas da banca e demonstração
 │   └── referencias/                   # enunciado e proposta da 1ª Etapa
 ├── data/                              # não versionado: os notebooks baixam a base aqui
 └── .github/workflows/validar.yml      # CI: notebooks íntegros, script compila, sem chave de API
@@ -235,7 +234,6 @@ aed-visao-placas-transito/
 | [`outputs/n1/README.md`](outputs/n1/README.md) | O mesmo para a N1 |
 | [`docs/pipeline_classico_n1.md`](docs/pipeline_classico_n1.md) | A N1 em detalhe, incluindo a divisão de tarefas daquela etapa |
 | [`docs/relatorio_tecnico_parcial.pdf`](docs/relatorio_tecnico_parcial.pdf) | Relatório técnico do PP1 |
-| [`docs/roteiro_defesa.md`](docs/roteiro_defesa.md) | As perguntas da banca, respondidas com os números do projeto |
 
 ---
 
