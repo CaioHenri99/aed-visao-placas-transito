@@ -13,7 +13,7 @@
   "dataset": {
     "fonte": "Roboflow Universe / caios-workspace-01wh5/placas-de-transito-br-wq5tp versao 1",
     "url": "https://universe.roboflow.com/caios-workspace-01wh5/placas-de-transito-br-wq5tp/dataset/1",
-    "local": "C:\\Users\\mviei\\AppData\\Local\\Temp\\aed_nativa\\Placas-de-Transito-BR-1",
+    "local": "Placas-de-Transito-BR-1",
     "imagens": 2963,
     "objetos_anotados": 2305,
     "classes": 68,
