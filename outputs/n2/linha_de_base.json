@@ -1,6 +1,6 @@
 {
   "descricao": "Pipeline classico da N1, parametros congelados, deteccao sem classe",
-  "parametros": "outputs/parametros_adotados.json",
+  "parametros": "outputs/n1/parametros_adotados.json",
   "conjunto": "teste",
   "dias": "10/10, 11/10",
   "imagens": 403,

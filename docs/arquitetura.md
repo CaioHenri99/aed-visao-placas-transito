@@ -1,14 +1,87 @@
 # Arquitetura da solução
 
-Fluxo de dados da imagem de entrada até a saída, com o ponto em que o modelo de IA entra na
-2ª Etapa do projeto.
-
-A versão em imagem, com os valores de parâmetro da última execução, é gerada pela Seção 9 do
-notebook em [`arquitetura_pipeline.png`](arquitetura_pipeline.png).
+O sistema tem duas partes: o **detector treinado** da N2, que é a solução entregue, e o **pipeline
+clássico** da N1, que ficou como linha de base. Os dois recebem a mesma foto de câmera veicular e
+são medidos com o mesmo gabarito, o que permite dizer quanto o modelo ganha.
 
 ---
 
-## Diagrama
+## O sistema final: detector treinado (N2)
+
+```mermaid
+flowchart TD
+    subgraph DADOS["1 · DADOS"]
+        A1["Base Placas de Trânsito BR<br/>2.963 imagens · 68 classes<br/>resolução nativa"]
+        A2["Divisão por dia de captura<br/>treino: 5 dias · validação: 28/09<br/>teste: 10/10 e 11/10"]
+        A3["Base no formato do YOLO<br/>26 placas + outra_placa<br/>sem o delineador · 10% de fundo no treino"]
+        A1 --> A2 --> A3
+    end
+
+    subgraph TREINO["2 · TREINO (Colab, GPU T4)"]
+        B1["YOLO26 nano e small<br/>pesos do COCO · 1.280 px<br/>aumento de dados medido nas placas"]
+        B2["Regra de escolha, fixada antes<br/>small só se ganhar 0,02 de mAP50"]
+        B3["modelos/modelo_n2.pt<br/>YOLO26s"]
+        B1 --> B2 --> B3
+    end
+
+    subgraph AVAL["3 · AVALIAÇÃO"]
+        C1["Validação<br/>limiar de confiança 0,41<br/>matriz de confusão"]
+        C2["Teste, usado uma vez<br/>mAP50 0,736 · F1 0,713"]
+        C3["Verificação de vazamento<br/>mesma placa em dias diferentes"]
+        C1 --> C2 --> C3
+    end
+
+    subgraph INF["4 · INFERÊNCIA (inferir.py)"]
+        D1["Entrada<br/>foto ou quadro de vídeo"]
+        D2["Pré-processamento<br/>letterbox para 1.280 px · RGB · 0 a 1"]
+        D3["Modelo<br/>YOLO26s, ponta a ponta, sem NMS"]
+        D4["Pós-processamento<br/>limiar 0,41 · caixa na imagem original<br/>código e descrição do CONTRAN"]
+        D5["Saída<br/>placas · imagem ou vídeo anotado · JSON"]
+        D1 --> D2 --> D3 --> D4 --> D5
+    end
+
+    BASE["Linha de base: pipeline clássico da N1<br/>parâmetros congelados · F1 0,108 no teste"]
+
+    A3 --> B1
+    B3 --> C1
+    B3 --> D3
+    BASE -.->|"mesmo gabarito, mesmo casamento por IoU"| C2
+
+    style BASE fill:#fdf6ec,stroke:#e08214,stroke-dasharray: 3 3
+```
+
+| Componente | Onde está |
+|---|---|
+| Divisão por dia e base do YOLO | Notebook da N2, Seções 2 a 4 |
+| Linha de base medida no teste | Notebook da N2, Seção 5 |
+| Aumento de dados | Notebook da N2, Seção 6 |
+| Treino e escolha do tamanho | Notebook da N2, Seção 7 |
+| Diagnóstico e limiar de confiança | Notebook da N2, Seção 8 |
+| Teste, comparação, vazamento e custo | Notebook da N2, Seção 9 |
+| Pipeline de inferência | [`inferir.py`](../inferir.py): `ler_imagem`, `preprocessar`, `executar_modelo`, `posprocessar`, `desenhar` |
+| Modelo e limiar | [`modelos/`](../modelos/README.md) |
+
+### O que mudou em relação ao plano da N1
+
+Na N1, a previsão era usar a IA numa segunda etapa, sobre as regiões recortadas pelo pipeline
+clássico, que continuaria como pré e pós-processamento. Na N2, o detector passou a olhar a cena
+inteira, numa etapa só. Num desenho em duas etapas, o modelo só veria as placas que o clássico
+encontrasse, e ele encontra 31 das 263 do teste: o recall do sistema ficaria preso ao da linha de
+base.
+
+| Papel previsto na N1 para o pipeline clássico | O que aconteceu na N2 |
+|---|---|
+| Pré-processamento do detector (redimensionamento e CLAHE) | Não usado. O detector aprendeu com as imagens cruas, e um CLAHE só na inferência mudaria a imagem que ele recebe |
+| Pós-processamento das caixas (filtro por área e descritores) | Não usado. O YOLO26 já entrega uma caixa por placa |
+| Linha de base | Usado, com o mesmo protocolo: é contra ela que o ganho é medido |
+
+---
+
+## Linha de base: o pipeline clássico da N1
+
+A versão em imagem, com os valores de parâmetro da última execução, é gerada pela Seção 9 do
+notebook da N1 em [`arquitetura_pipeline.png`](arquitetura_pipeline.png). O detalhamento da N1
+está em [`pipeline_classico_n1.md`](pipeline_classico_n1.md).
 
 ```mermaid
 flowchart TD
@@ -47,49 +120,18 @@ flowchart TD
         E1 --> E2 --> E3
     end
 
-    subgraph N2["6 · 2ª ETAPA, N2 (aprendizado profundo)"]
-        F1["Detector YOLO<br/>treinado em cena completa"]
-        F2["Classificação nas 68 classes<br/>do CONTRAN já anotadas na base"]
-        F3["Avaliação por mAP e IoU<br/>contra a linha de base da N1"]
-        F1 --> F2 --> F3
-    end
-
     CANNY["Sobel e Canny<br/>só evidência visual, fora da contagem"]
 
     A3 --> B1
     B3 --> C1
     C3 --> D1
     D3 --> E1
-    E3 -.->|"a ROI normalizada é a fronteira entre as duas etapas"| F1
     B3 -.-> CANNY
 
-    style N2 fill:#f4f6f7,stroke:#5a6b7b,stroke-dasharray: 5 5
     style CANNY fill:#fdf6ec,stroke:#e08214,stroke-dasharray: 3 3
 ```
 
----
-
-## Onde a IA entra
-
-A fronteira entre as duas etapas é a **ROI normalizada**. O Checkpoint 1 entrega o recorte da
-região de interesse com os seus descritores geométricos, e é esse recorte que a 2ª Etapa
-consome.
-
-O pipeline clássico não é descartado quando o modelo treinado entra. Ele continua em três
-papéis:
-
-| Papel na 2ª Etapa | O que é reaproveitado |
-|---|---|
-| Pré-processamento do detector | Redimensionamento e correção de iluminação (CLAHE) |
-| Pós-processamento das caixas propostas | Filtro por área e descritores geométricos |
-| Linha de base | Os números desta etapa, medidos com o mesmo protocolo |
-
-O terceiro papel é o que dá medida à 2ª Etapa: o ganho do modelo treinado vai ser comparado
-com os números produzidos aqui, e não com uma expectativa.
-
----
-
-## Decisões que o diagrama registra
+### Decisões que o diagrama registra
 
 **A cor vira um canal contínuo antes da limiarização.** Em vez de recortar faixas de HSV com
 bordas rígidas, o pipeline calcula para cada pixel o quanto ele se parece com a cor de uma
