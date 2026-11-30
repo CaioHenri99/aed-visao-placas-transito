@@ -217,6 +217,7 @@ aed-visao-placas-transito/
 │   ├── arquitetura_pipeline.png       # diagrama da linha de base, gerado pelo notebook da N1
 │   ├── pipeline_classico_n1.md        # a N1 em detalhe: dataset, pipeline, parâmetros, resultados
 │   ├── relatorio_tecnico_parcial.pdf  # relatório técnico do PP1
+│   ├── relatorio_tecnico_final.pdf    # relatório técnico do PP2
 │   └── referencias/                   # enunciado e proposta da 1ª Etapa
 ├── data/                              # não versionado: os notebooks baixam a base aqui
 └── .github/workflows/validar.yml      # CI: notebooks íntegros, script compila, sem chave de API
@@ -233,19 +234,23 @@ aed-visao-placas-transito/
 | [`outputs/n2/README.md`](outputs/n2/README.md) | O que é cada tabela e figura da N2, e qual seção a gera |
 | [`outputs/n1/README.md`](outputs/n1/README.md) | O mesmo para a N1 |
 | [`docs/pipeline_classico_n1.md`](docs/pipeline_classico_n1.md) | A N1 em detalhe, incluindo a divisão de tarefas daquela etapa |
+| [`docs/relatorio_tecnico_final.pdf`](docs/relatorio_tecnico_final.pdf) | Relatório técnico do PP2: dados, linha de base, modelo, resultados no teste e limitações |
 | [`docs/relatorio_tecnico_parcial.pdf`](docs/relatorio_tecnico_parcial.pdf) | Relatório técnico do PP1 |
 
 ---
 
 ## Equipe
 
-| Integrante | Matrícula |
-|---|---|
-| Caio Henrique | 20241013700250 |
-| Fernanda Andrade | 20241013700048 |
-| Alisson Leonardo | 20241013700170 |
-| Vitor Manoel | 20241013700307 |
-| Luiz Antônio Cecilio Andrade | 20241013700374 |
+| Integrante | Matrícula | Papel na N2 | Seções do notebook da N2 |
+|---|---|---|---|
+| Caio Henrique | 20241013700250 | Dados e integração: aquisição da base, divisão por dia sem vazamento, busca da mesma placa em dias diferentes, versionamento do repositório e demonstração | 1, 2 e 9.4 |
+| Fernanda Andrade | 20241013700048 | Preparação para o treino: classes e desbalanceamento, base no formato do YOLO e aumento de dados medido nas placas | 3, 4 e 6 |
+| Alisson Leonardo | 20241013700170 | Avaliação: linha de base clássica no teste, comparação com o modelo, resultado por dia e por classe, e custo | 5 e 9 |
+| Vitor Manoel | 20241013700307 | Diagnóstico e documentação: curvas de treino, limiar de confiança, matriz de confusão e erros na validação; relatório técnico final | 8 |
+| Luiz Antônio Cecilio Andrade | 20241013700374 | Modelo e inferência: arquitetura e regra de escolha, treino, pipeline de inferência (`inferir.py`) e limitações | 7, 10 e 11 |
+
+Cada integrante apresenta a própria parte no vídeo de defesa. A divisão de tarefas da N1 está em
+[`docs/pipeline_classico_n1.md`](docs/pipeline_classico_n1.md#7-divisão-de-tarefas-da-equipe-na-n1).
 
 ---
 
