@@ -1,24 +1,40 @@
-# AED · Visão Computacional (CDI1021) · Checkpoints 1 e 2
-# Python 3.10 ou superior
+# AED · Visão Computacional (CDI1021) · N1 e N2
+# Python 3.11 a 3.14 (instalação do zero testada com 3.14, no Windows, sem GPU)
 #
 #   pip install -r requirements.txt
 #
-# No Google Colab a instalação é automática: a primeira célula do notebook
-# instala apenas o que faltar no ambiente.
+# Versões exatas: as do ambiente em que os números do repositório foram medidos. O notebook
+# entrega_producao.ipynb (Seção 7) confere que o ambiente instalado bate com esta lista.
+# No Google Colab a instalação é automática: a primeira célula de cada notebook instala só o
+# que faltar no ambiente, por cima das versões que o Colab já traz.
 
-numpy>=1.26,<3.0
-opencv-python>=4.8
-matplotlib>=3.7
-pandas>=2.0
-PyYAML>=6.0
+# Base: imagem, tabelas e figuras
+numpy==2.3.5
+opencv-python==5.0.0.93
+matplotlib==3.11.2
+pandas==3.0.5
+PyYAML==6.0.3
 
-# Download do dataset a partir do Roboflow Universe (opcional: existem os
-# caminhos B e C, documentados na Seção 1 do notebook).
-roboflow>=1.1.30
+# Download do dataset a partir do Roboflow Universe (opcional: existem os caminhos B e C,
+# documentados na Seção 1 dos notebooks).
+roboflow==1.5.0
 
-# N2: treino e inferência do detector (inferir.py). A versão é fixa, a mesma do
-# treino registrado em outputs/n2/treino/. Instala também o PyTorch.
+# N2: treino e inferência do detector. O Ultralytics é o mesmo do treino registrado em
+# outputs/n2/treino/; o PyTorch é a versão da CPU em que as métricas locais foram medidas.
 ultralytics==8.4.182
+torch==2.14.1
+torchvision==0.29.1
 
-# Execução local do notebook (desnecessário no Google Colab).
-jupyterlab>=4.0
+# Modelo exportado (modelos/modelo_n2.onnx): exportação, verificação e ONNX Runtime.
+onnx==1.23.2
+onnxslim==0.1.99
+onnxruntime==1.32.0
+
+# Microsserviço (servico.py) e os testes dele (httpx é o que o TestClient usa).
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+httpx==0.28.1
+
+# Execução local dos notebooks (desnecessário no Google Colab).
+jupyterlab==4.6.6

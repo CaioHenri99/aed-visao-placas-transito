@@ -11,10 +11,13 @@ data/*
 outputs_checkpoint1.zip
 
 # -------------------------------------------------------------- modelos
-# Só o peso do modelo escolhido na N2 é versionado (modelos/modelo_n2.pt). Pesos
-# iniciais baixados pelo Ultralytics e pastas de treino ficam fora.
+# Só o modelo escolhido na N2 é versionado: o peso (modelos/modelo_n2.pt) e a versão
+# exportada (modelos/modelo_n2.onnx). Pesos iniciais baixados pelo Ultralytics, outras
+# exportações e pastas de treino ficam fora.
 *.pt
 !modelos/*.pt
+*.onnx
+!modelos/modelo_n2.onnx
 runs/
 
 # Pasta padrão das imagens anotadas e JSON do inferir.py, e a pasta em que os
@@ -49,11 +52,13 @@ desktop.ini
 .env
 *.key
 
-# Material de aula do professor: fica local, nao e redistribuido no repositorio.
+# Material de aula do professor (apostilas): fica local, nao e redistribuido no repositorio.
 docs/referencias/Apostila*.pdf
+Apostila*.pdf
 
-# Geradores locais do PDF dos relatorios: ferramenta de quem edita, fora do repositorio.
-docs/gerar_relatorio*.py
+# Geradores locais dos PDFs (relatorios e roteiro): ferramenta de quem edita, fora do repositorio.
+docs/gerar_*.py
 
-# Roteiro do video de defesa: documento interno da equipe, fora do repositorio.
-docs/roteiro_defesa.md
+# Roteiro do video de defesa (texto, PDF e imagens de codigo dos slides): documento interno da
+# equipe, fora do repositorio.
+docs/roteiro_defesa*

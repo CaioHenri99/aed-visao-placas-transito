@@ -1,0 +1,263 @@
+{
+  "projeto": "Sistema Inteligente de Detecção e Classificação de Placas de Trânsito",
+  "disciplina": "CDI1021 - Visão Computacional, PUC Goiás, 2026/2",
+  "repositorio": "https://github.com/CaioHenri99/aed-visao-placas-transito",
+  "modelo": {
+    "arquitetura": "YOLO26s, ajustado a partir dos pesos do COCO, 20 épocas",
+    "arquivos": {
+      "onnx": {
+        "caminho": "modelos/modelo_n2.onnx",
+        "mb": 39.0,
+        "sha256": "744a8f65f0c92e26371f3fadc343144a587bd5d70f743cc439fc123a7def390a",
+        "uso": "padrão do inferir.py e do servico.py"
+      },
+      "pytorch": {
+        "caminho": "modelos/modelo_n2.pt",
+        "mb": 20.4,
+        "sha256": "8c6b89d7fa528c72656aaaa13532ca610340f9657a40dd382018576c8024f339"
+      }
+    },
+    "entrada_do_sistema": "imagem BGR uint8 de qualquer tamanho (cinza e BGRA são convertidos)",
+    "entrada_da_rede": "1x3xHxW float32 RGB de 0 a 1: letterbox com o lado maior em 1280 px, completado com cinza (114) até múltiplo de 32",
+    "saida_da_rede": "1x31xN: caixa (cx, cy, largura, altura) e 27 pontuações de classe por posição",
+    "saida_do_sistema": "lista de placas: classe, descrição do CONTRAN, confiança e caixa (x0, y0, x1, y1) em pixels da imagem original",
+    "classes": [
+      "R-19",
+      "I-4",
+      "S-14",
+      "A-2b",
+      "R-1",
+      "R-2",
+      "LOC-6",
+      "R-7",
+      "MP",
+      "A-2a",
+      "E-5",
+      "A-32b",
+      "RQ",
+      "R-27",
+      "A-21c",
+      "A-14",
+      "A-1b",
+      "A-21e",
+      "R-5a",
+      "ESP-20",
+      "A-22",
+      "A-6",
+      "R-24b",
+      "A-7b",
+      "TUR-4",
+      "A-42a",
+      "outra_placa"
+    ],
+    "limiar_confianca": 0.41,
+    "limiar_escolhido_em": "validação (maior F1 com a classe certa)"
+  },
+  "dados": {
+    "base": "Placas de Trânsito BR (Roboflow Universe), resolução nativa",
+    "divisao": "por dia de gravação: treino 5 dias, validação 28/09, teste 10/10 e 11/10",
+    "imagens": {
+      "treino": 2161,
+      "validacao": 399,
+      "teste": 403
+    }
+  },
+  "metricas_teste": {
+    "mAP50": 0.736,
+    "mAP50_95": 0.478,
+    "deteccao_iou_050": {
+      "precisao": 0.604,
+      "recall": 0.871,
+      "f1": 0.713,
+      "vp": 229.0,
+      "fp": 150.0,
+      "fn": 34.0
+    },
+    "classe_certa_iou_050": {
+      "precisao": 0.541,
+      "recall": 0.779,
+      "f1": 0.639,
+      "vp": 205.0,
+      "fp": 174.0,
+      "fn": 58.0
+    },
+    "linha_de_base_iou_050": {
+      "precisao": 0.099,
+      "recall": 0.118,
+      "f1": 0.108,
+      "vp": 31.0,
+      "fp": 282.0,
+      "fn": 232.0
+    }
+  },
+  "producao": {
+    "verificacao_onnx": {
+      "rede": {
+        "imagens": 50,
+        "mesmos_candidatos_e_classes": 50,
+        "candidatos": 119,
+        "dif_max_caixa_px": 0.00018310546875,
+        "dif_max_confianca": 2.3245811462402344e-06
+      },
+      "sistema": {
+        "validacao": {
+          "placas_registradas": 503,
+          "placas_onnx": 503,
+          "identicas": 502,
+          "so_registradas": 1,
+          "so_onnx": 1,
+          "diferentes": [
+            {
+              "arquivo": "captura_2023-09-28_15-44-33_png.rf.cd0093382d8df329204fa111a37c0654.jpg",
+              "classe": "R-19",
+              "confianca": 0.75,
+              "x": 0.618898,
+              "y": 0.663522,
+              "w": 0.030709,
+              "h": 0.064465,
+              "lado": "registrada"
+            },
+            {
+              "arquivo": "captura_2023-09-28_15-44-33_png.rf.cd0093382d8df329204fa111a37c0654.jpg",
+              "classe": "R-19",
+              "confianca": 0.751,
+              "x": 0.618898,
+              "y": 0.663522,
+              "w": 0.030709,
+              "h": 0.064465,
+              "lado": "onnx"
+            }
+          ]
+        },
+        "teste": {
+          "placas_registradas": 679,
+          "placas_onnx": 679,
+          "identicas": 678,
+          "so_registradas": 1,
+          "so_onnx": 1,
+          "diferentes": [
+            {
+              "arquivo": "captura_2023-10-11_16-35-34_png.rf.11c4071bebfb1cb988cf10c380fb33f1.jpg",
+              "classe": "MP",
+              "confianca": 0.529,
+              "x": 0.830128,
+              "y": 0.486572,
+              "w": 0.021635,
+              "h": 0.127962,
+              "lado": "onnx"
+            },
+            {
+              "arquivo": "captura_2023-10-11_16-35-34_png.rf.11c4071bebfb1cb988cf10c380fb33f1.jpg",
+              "classe": "MP",
+              "confianca": 0.53,
+              "x": 0.830128,
+              "y": 0.486572,
+              "w": 0.021635,
+              "h": 0.127962,
+              "lado": "registrada"
+            }
+          ]
+        }
+      },
+      "metricas_onnx": {
+        "validacao": {
+          "f1_deteccao": 0.806,
+          "placas_encontradas": 202,
+          "f1_classe_certa": 0.731,
+          "placas_com_classe_certa": 183,
+          "deteccoes_erradas": 64
+        },
+        "teste": {
+          "f1_deteccao": 0.713,
+          "placas_encontradas": 229,
+          "f1_classe_certa": 0.639,
+          "placas_com_classe_certa": 205,
+          "deteccoes_erradas": 174
+        }
+      }
+    },
+    "latencia_cpu_ms": {
+      "PyTorch (.pt)": {
+        "rede_mediana_ms": 371.4,
+        "rede_p95_ms": 414.3,
+        "sistema_mediana_ms": 417.5,
+        "sistema_p95_ms": 469.1,
+        "imagens_por_segundo": 2.4,
+        "medidas_rede": 50,
+        "medidas_sistema": 100
+      },
+      "ONNX Runtime (.onnx)": {
+        "rede_mediana_ms": 406.0,
+        "rede_p95_ms": 464.5,
+        "sistema_mediana_ms": 441.9,
+        "sistema_p95_ms": 516.9,
+        "imagens_por_segundo": 2.26,
+        "medidas_rede": 50,
+        "medidas_sistema": 100
+      },
+      "ONNX int8 (quantizado)": {
+        "rede_mediana_ms": 699.4,
+        "rede_p95_ms": 734.4,
+        "sistema_mediana_ms": 746.7,
+        "sistema_p95_ms": 812.8,
+        "imagens_por_segundo": 1.34,
+        "medidas_rede": 50,
+        "medidas_sistema": 100
+      }
+    },
+    "razoes_por_rodada": {
+      "onnx_sobre_pytorch": {
+        "mediana": 0.93,
+        "minimo": 0.86,
+        "maximo": 1.01,
+        "rodadas_mais_rapido": 1,
+        "rodadas": 10
+      },
+      "int8_sobre_onnx": {
+        "mediana": 0.59,
+        "minimo": 0.57,
+        "maximo": 0.62,
+        "rodadas_mais_rapido": 0,
+        "rodadas": 10
+      }
+    },
+    "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "quantizacao_int8_dinamica": {
+      "mb": 10.0,
+      "validacao": {
+        "f1_deteccao": 0.795,
+        "placas_encontradas": 198,
+        "f1_classe_certa": 0.719,
+        "placas_com_classe_certa": 179,
+        "deteccoes_erradas": 65
+      },
+      "adotada": false
+    }
+  },
+  "ambiente": {
+    "python": "3.14.4",
+    "pacotes": {
+      "numpy": "2.3.5",
+      "opencv-python": "5.0.0.93",
+      "matplotlib": "3.11.2",
+      "pandas": "3.0.5",
+      "PyYAML": "6.0.3",
+      "roboflow": "1.5.0",
+      "ultralytics": "8.4.182",
+      "torch": "2.14.1",
+      "torchvision": "0.29.1",
+      "onnx": "1.23.2",
+      "onnxslim": "0.1.99",
+      "onnxruntime": "1.32.0",
+      "fastapi": "0.165.0",
+      "uvicorn": "0.55.0",
+      "python-multipart": "0.0.34",
+      "httpx": "0.28.1",
+      "jupyterlab": "4.6.6"
+    }
+  },
+  "sementes": {
+    "divisao_treino_e_amostras": 42
+  },
+  "gerado_em": "2026-12-03"
+}

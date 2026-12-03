@@ -1,0 +1,144 @@
+{
+  "verificacao_onnx": {
+    "rede": {
+      "imagens": 50,
+      "mesmos_candidatos_e_classes": 50,
+      "candidatos": 119,
+      "dif_max_caixa_px": 0.00018310546875,
+      "dif_max_confianca": 2.3245811462402344e-06
+    },
+    "sistema": {
+      "validacao": {
+        "placas_registradas": 503,
+        "placas_onnx": 503,
+        "identicas": 502,
+        "so_registradas": 1,
+        "so_onnx": 1,
+        "diferentes": [
+          {
+            "arquivo": "captura_2023-09-28_15-44-33_png.rf.cd0093382d8df329204fa111a37c0654.jpg",
+            "classe": "R-19",
+            "confianca": 0.75,
+            "x": 0.618898,
+            "y": 0.663522,
+            "w": 0.030709,
+            "h": 0.064465,
+            "lado": "registrada"
+          },
+          {
+            "arquivo": "captura_2023-09-28_15-44-33_png.rf.cd0093382d8df329204fa111a37c0654.jpg",
+            "classe": "R-19",
+            "confianca": 0.751,
+            "x": 0.618898,
+            "y": 0.663522,
+            "w": 0.030709,
+            "h": 0.064465,
+            "lado": "onnx"
+          }
+        ]
+      },
+      "teste": {
+        "placas_registradas": 679,
+        "placas_onnx": 679,
+        "identicas": 678,
+        "so_registradas": 1,
+        "so_onnx": 1,
+        "diferentes": [
+          {
+            "arquivo": "captura_2023-10-11_16-35-34_png.rf.11c4071bebfb1cb988cf10c380fb33f1.jpg",
+            "classe": "MP",
+            "confianca": 0.529,
+            "x": 0.830128,
+            "y": 0.486572,
+            "w": 0.021635,
+            "h": 0.127962,
+            "lado": "onnx"
+          },
+          {
+            "arquivo": "captura_2023-10-11_16-35-34_png.rf.11c4071bebfb1cb988cf10c380fb33f1.jpg",
+            "classe": "MP",
+            "confianca": 0.53,
+            "x": 0.830128,
+            "y": 0.486572,
+            "w": 0.021635,
+            "h": 0.127962,
+            "lado": "registrada"
+          }
+        ]
+      }
+    },
+    "metricas_onnx": {
+      "validacao": {
+        "f1_deteccao": 0.806,
+        "placas_encontradas": 202,
+        "f1_classe_certa": 0.731,
+        "placas_com_classe_certa": 183,
+        "deteccoes_erradas": 64
+      },
+      "teste": {
+        "f1_deteccao": 0.713,
+        "placas_encontradas": 229,
+        "f1_classe_certa": 0.639,
+        "placas_com_classe_certa": 205,
+        "deteccoes_erradas": 174
+      }
+    }
+  },
+  "latencia_cpu_ms": {
+    "PyTorch (.pt)": {
+      "rede_mediana_ms": 371.4,
+      "rede_p95_ms": 414.3,
+      "sistema_mediana_ms": 417.5,
+      "sistema_p95_ms": 469.1,
+      "imagens_por_segundo": 2.4,
+      "medidas_rede": 50,
+      "medidas_sistema": 100
+    },
+    "ONNX Runtime (.onnx)": {
+      "rede_mediana_ms": 406.0,
+      "rede_p95_ms": 464.5,
+      "sistema_mediana_ms": 441.9,
+      "sistema_p95_ms": 516.9,
+      "imagens_por_segundo": 2.26,
+      "medidas_rede": 50,
+      "medidas_sistema": 100
+    },
+    "ONNX int8 (quantizado)": {
+      "rede_mediana_ms": 699.4,
+      "rede_p95_ms": 734.4,
+      "sistema_mediana_ms": 746.7,
+      "sistema_p95_ms": 812.8,
+      "imagens_por_segundo": 1.34,
+      "medidas_rede": 50,
+      "medidas_sistema": 100
+    }
+  },
+  "razoes_por_rodada": {
+    "onnx_sobre_pytorch": {
+      "mediana": 0.93,
+      "minimo": 0.86,
+      "maximo": 1.01,
+      "rodadas_mais_rapido": 1,
+      "rodadas": 10
+    },
+    "int8_sobre_onnx": {
+      "mediana": 0.59,
+      "minimo": 0.57,
+      "maximo": 0.62,
+      "rodadas_mais_rapido": 0,
+      "rodadas": 10
+    }
+  },
+  "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "quantizacao_int8_dinamica": {
+    "mb": 10.0,
+    "validacao": {
+      "f1_deteccao": 0.795,
+      "placas_encontradas": 198,
+      "f1_classe_certa": 0.719,
+      "placas_com_classe_certa": 179,
+      "deteccoes_erradas": 65
+    },
+    "adotada": false
+  }
+}
