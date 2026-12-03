@@ -3,7 +3,10 @@
 `modelo_n2.pt` é o detector de placas de trânsito escolhido no Checkpoint 2, e `modelo_n2.json` guarda
 a configuração de inferência dele. Os dois são gravados pelo notebook
 [`checkpoint2_modelo.ipynb`](../notebooks/checkpoint2_modelo.ipynb): o peso na Seção 7, o limiar na
-Seção 8.2. O [`inferir.py`](../inferir.py) lê os dois.
+Seção 8.2. `modelo_n2.onnx` é o mesmo modelo exportado para ONNX, e `manifesto.json` resume o
+modelo, as métricas, as latências, as versões e as sementes; os dois saem do notebook
+[`entrega_producao.ipynb`](../notebooks/entrega_producao.ipynb). O [`inferir.py`](../inferir.py) usa
+o `.onnx` por padrão (ou o `.pt`, com `--modelo`) e o limiar do `.json`.
 
 | Item | Valor |
 |---|---|
@@ -30,6 +33,21 @@ de 0,108.
 100 imagens de teste; a linha de base leva 148 ms na mesma máquina) e 28,5 ms numa GPU T4, só a
 passagem pela rede. Detalhes na Seção 9.5 do notebook.
 
+## Versão exportada (ONNX)
+
+| Item | Valor |
+|---|---|
+| Arquivo | `modelo_n2.onnx`, opset 18, com lote, altura e largura dinâmicos, porque o letterbox mantém a proporção da foto (entrada de 1.280 × 672 ou 1.280 × 640 px) |
+| Entrada da rede | `1x3xHxW`, float32, RGB de 0 a 1 |
+| Saída da rede | `1x31xN`: a caixa e as 27 pontuações de classe de cada posição; o Ultralytics escolhe os candidatos, como faz com o `.pt` |
+| Verificação | Nas 802 imagens de validação e teste, 1.180 de 1.182 placas idênticas às do `.pt`; as outras duas diferem só na terceira casa da confiança. As métricas são as mesmas da tabela acima |
+| Latência na CPU | Mediana de 442 ms por imagem, da leitura ao resultado, contra 418 ms do `.pt` na mesma máquina (cerca de 8% mais lento, medido em processos separados e 10 rodadas alternadas) |
+| Quantização int8 | Medida e não adotada: 3,9 vezes menor, mas perde 0,012 de F1 com a classe certa na validação e é 1,7 vezes mais lenta nesta CPU |
+
+O ONNX é o padrão do sistema pela portabilidade: dá as mesmas placas e roda no ONNX Runtime sem o
+código da arquitetura, inclusive fora do Python. Os números completos estão em
+`outputs/n2/producao_*.csv` e `producao_resumo.json`.
+
 ## Limitações conhecidas
 
 - **A precisão medida é um piso.** A base deixou muitas placas sem anotação, e o modelo é punido
@@ -45,4 +63,4 @@ passagem pela rede. Detalhes na Seção 9.5 do notebook.
 ## Licença
 
 O modelo parte de pesos do Ultralytics YOLO, distribuídos sob a licença AGPL-3.0, que também vale
-para este peso derivado.
+para este peso derivado e para a versão exportada.

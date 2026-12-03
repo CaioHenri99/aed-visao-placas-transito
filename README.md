@@ -41,13 +41,20 @@ na validação. Linha de base e modelo são medidos com o mesmo gabarito e o mes
   mais placas; numa GPU, passa de 30 imagens por segundo.
 - **Vazamento verificado:** 5 placas do teste e da validação também aparecem no treino; sem elas, o
   F1 com a classe certa vai de 0,639 para 0,636.
+- **Modelo exportado para ONNX, com as mesmas placas:** nas 802 imagens de validação e teste, 1.180
+  de 1.182 placas saem idênticas às do `.pt`, e as outras duas diferem só na terceira casa da
+  confiança. Na CPU, o ONNX fica na mesma faixa de tempo do PyTorch (cerca de 8% mais lento); a
+  versão int8 foi medida e descartada: 3,9 vezes menor, mas perde 0,012 de F1 e é 1,7 vezes mais
+  lenta ([notebook da entrega](notebooks/entrega_producao.ipynb)).
 
 ---
 
 ## Como executar a inferência
 
-Precisa de Python 3.10 ou superior. A instalação traz o PyTorch, algumas centenas de MB, e leva
-alguns minutos na primeira vez. Não precisa de GPU.
+Precisa de Python 3.11 a 3.14 (a instalação do zero foi testada com o 3.14). O `requirements.txt`
+fixa a versão exata de cada pacote. A
+instalação traz o PyTorch e o ONNX Runtime, algumas centenas de MB, e leva uns 5 minutos na
+primeira vez. Não precisa de GPU.
 
 ```bash
 git clone https://github.com/CaioHenri99/aed-visao-placas-transito.git
@@ -63,9 +70,11 @@ python inferir.py pasta_de_fotos/ --saida resultados  # todas as imagens de uma 
 python inferir.py caminho/do/video.mp4                # um vídeo, quadro a quadro
 ```
 
-O modelo treinado já vem no repositório (`modelos/modelo_n2.pt`, 20 MB), junto com o limiar
-escolhido na validação (`modelos/modelo_n2.json`). Para cada imagem, ou cada quadro de vídeo, o
-script passa por cinco etapas:
+O modelo treinado já vem no repositório em dois formatos: `modelos/modelo_n2.onnx`, exportado
+para ONNX, que é o padrão e roda no ONNX Runtime, e o peso original `modelos/modelo_n2.pt`. Os
+dois dão as mesmas placas (verificado nas 802 imagens de validação e teste). O limiar escolhido na
+validação fica em `modelos/modelo_n2.json`. Para cada imagem, ou cada quadro de vídeo, o script
+passa por cinco etapas:
 
 1. **Entrada:** lê a imagem (JPG, PNG, BMP ou WebP) ou o quadro do vídeo (MP4, AVI, MOV, MKV).
 2. **Pré-processamento:** o mesmo da validação no treino: *letterbox* para 1.280 px, RGB, 0 a 1.
@@ -77,14 +86,14 @@ script passa por cinco etapas:
 
 ```
 $ python inferir.py captura_2023-10-10_17-29-24_png.rf.b80e265d20f80a4d38bb7a881b00c232.jpg
-Modelo modelo_n2.pt | entrada de 1280 px | limiar de confiança 0.41
+Modelo modelo_n2.onnx | entrada de 1280 px | limiar de confiança 0.41
 
-captura_2023-10-10_17-29-24_png.rf.b80e265d20f80a4d38bb7a881b00c232.jpg: 1 placa(s) em 2057 ms
+captura_2023-10-10_17-29-24_png.rf.b80e265d20f80a4d38bb7a881b00c232.jpg: 1 placa(s) em 2126 ms
   R-19         0.86  caixa (540, 424, 560, 445)  Velocidade máxima permitida
 ```
 
 A caixa vem em pixels da imagem original (x0, y0, x1, y1). A primeira imagem demora uns 2 s, por
-causa da carga do modelo; as seguintes, cerca de 0,35 s cada numa CPU de notebook.
+causa da carga do modelo; as seguintes, cerca de 0,45 s cada numa CPU de notebook.
 
 | Opção | Efeito |
 |---|---|
@@ -92,15 +101,56 @@ causa da carga do modelo; as seguintes, cerca de 0,35 s cada numa CPU de noteboo
 | `--limiar 0.25` | Outro limiar de confiança (o padrão é o da validação, 0,41) |
 | `--a-cada 3` | Em vídeo, roda o modelo num quadro a cada 3; os do meio repetem as últimas caixas |
 | `--sem-arquivos` | Só imprime, sem gravar nada |
-| `--modelo ARQ.pt` | Outro peso treinado |
+| `--modelo ARQ` | Outro modelo, `.onnx` ou `.pt` (o padrão é `modelos/modelo_n2.onnx`) |
+
+### Usar de outro programa
+
+O pipeline inteiro está na classe `DetectorPlacas`, em [`inferir.py`](inferir.py). Ela carrega o
+modelo uma vez e usa o mesmo pré-processamento que o modelo teve na validação, então não há como
+os dois divergirem:
+
+```python
+import cv2
+from inferir import DetectorPlacas
+
+detector = DetectorPlacas()                      # modelos/modelo_n2.onnx, limiar 0,41
+placas = detector.prever(cv2.imread("foto.jpg")) # imagem BGR de qualquer tamanho
+for p in placas:
+    print(p.classe, p.confianca, p.caixa, p.descricao)
+```
+
+### Como serviço web
+
+[`servico.py`](servico.py) põe a classe atrás de uma API HTTP (FastAPI), com o modelo carregado uma
+vez, na subida:
+
+```bash
+uvicorn servico:app --port 8000
+```
+
+A documentação interativa fica em <http://localhost:8000/docs>: lá dá para enviar uma foto pelo
+navegador e ver a resposta. `GET /saude` diz se o serviço está no ar e com que modelo e limiar;
+`POST /prever` recebe a imagem no campo `arquivo` e devolve as placas em JSON, com a latência. Um
+arquivo que não é imagem recebe erro 400, com a explicação.
+
+### Testes
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Testam a classe (qualquer tamanho e formato de imagem, entrada inválida, os mesmos candidatos com o
+`.onnx` e com o `.pt`) e o serviço (os dois endpoints e o erro de arquivo inválido). Rodam em uns 10
+segundos, sem precisar da base de imagens.
 
 ---
 
 ## Como reproduzir o projeto
 
-Tudo sai de dois notebooks: o da N1, com o pipeline clássico, e o da N2, com a divisão dos dados,
-a linha de base, o treino, o diagnóstico e a inferência. As saídas de cada um ficam em
-`outputs/n1/` e `outputs/n2/`, e já estão versionadas: dá para ler os resultados sem rodar nada.
+Tudo sai de três notebooks: o da N1, com o pipeline clássico; o da N2, com a divisão dos dados, a
+linha de base, o treino, o diagnóstico e a inferência; e o da entrega para produção, que exporta e
+verifica o modelo. As saídas ficam em `outputs/n1/` e `outputs/n2/`, e já estão versionadas: dá
+para ler os resultados sem rodar nada.
 
 ### Acesso à base
 
@@ -149,6 +199,19 @@ jupyter lab notebooks/checkpoint2_modelo.ipynb
 e *Run → Run All Cells*. Na CPU, a execução completa leva de 25 a 40 minutos. Testado a partir de um
 clone limpo: gera as mesmas saídas que estão versionadas.
 
+### Notebook da entrega para produção
+
+[`notebooks/entrega_producao.ipynb`](notebooks/entrega_producao.ipynb) segue o percurso da Trilha 6:
+exporta o modelo para ONNX, verifica que ele dá as mesmas placas nas 802 imagens de validação e
+teste, mede a latência (com aquecimento, mediana e percentil 95), mede a quantização int8, testa a
+classe e o microsserviço e grava `modelos/manifesto.json`. Roda localmente, em CPU, em cerca de 25
+minutos, depois que o notebook da N2 montou a pasta `n2_yolo` (Seções 1 a 4), e com o mesmo
+`AED_PASTA_LOCAL`:
+
+```bash
+jupyter lab notebooks/entrega_producao.ipynb
+```
+
 ### Notebook da N1: pipeline clássico
 
 [`notebooks/checkpoint1_pipeline_pdi.ipynb`](notebooks/checkpoint1_pipeline_pdi.ipynb) roda da
@@ -170,6 +233,7 @@ parâmetros congelados que a N2 usa para medir a linha de base. Detalhes em
 | Diagnóstico | Curvas de treino e validação, limiar de confiança escolhido na validação, matriz de confusão e inspeção dos erros | N2, Seção 8 |
 | Teste | Usado uma vez: comparação com a linha de base, mAP, desempenho por dia e por classe, vazamento e custo | N2, Seção 9 |
 | Vazamento | Além da divisão por dia, a cena em volta de cada placa de validação e teste foi comparada com as do treino (SIFT e RANSAC, 44 mil pares), e os pares mais parecidos foram revistos a olho | N2, Seção 9.4 |
+| Entrega para produção | Modelo exportado para ONNX e verificado nas 802 imagens de validação e teste; latência medida com aquecimento, mediana e percentil 95; quantização int8 medida e decidida por regra; pipeline numa classe testável, com microsserviço e versões fixadas | [`entrega_producao.ipynb`](notebooks/entrega_producao.ipynb) |
 
 A arquitetura completa, com o diagrama do sistema final e o da linha de base, está em
 [`docs/arquitetura.md`](docs/arquitetura.md).
@@ -198,14 +262,19 @@ Cada uma está medida no notebook da N2 (Seções 8, 9 e 11).
 ```
 aed-visao-placas-transito/
 ├── README.md
-├── requirements.txt
-├── inferir.py                         # pipeline de inferência: imagem ou vídeo -> placas
+├── requirements.txt                   # versões exatas de cada pacote
+├── inferir.py                         # pipeline de inferência e a classe DetectorPlacas
+├── servico.py                         # microsserviço FastAPI: GET /saude e POST /prever
+├── tests/test_sistema.py              # testes da classe e do serviço (python -m unittest)
 ├── notebooks/
 │   ├── checkpoint1_pipeline_pdi.ipynb # N1: pipeline clássico (linha de base)
-│   └── checkpoint2_modelo.ipynb       # N2: divisão, linha de base, treino, diagnóstico, inferência
+│   ├── checkpoint2_modelo.ipynb       # N2: divisão, linha de base, treino, diagnóstico, inferência
+│   └── entrega_producao.ipynb         # exportação ONNX, verificação, latência, quantização, serviço
 ├── modelos/                           # modelo treinado (ficha em modelos/README.md)
 │   ├── modelo_n2.pt                   # pesos do YOLO26s
-│   └── modelo_n2.json                 # classes e limiar de confiança escolhido na validação
+│   ├── modelo_n2.onnx                 # o mesmo modelo exportado para ONNX (o padrão do sistema)
+│   ├── modelo_n2.json                 # classes e limiar de confiança escolhido na validação
+│   └── manifesto.json                 # modelo, entrada, classes, métricas, versões e sementes
 ├── outputs/                           # gerado pelos notebooks e versionado
 │   ├── n1/                            # N1 (índice em outputs/n1/README.md)
 │   │   └── figuras/
@@ -220,7 +289,7 @@ aed-visao-placas-transito/
 │   ├── relatorio_tecnico_final.pdf    # relatório técnico do PP2
 │   └── referencias/                   # enunciado e proposta da 1ª Etapa
 ├── data/                              # não versionado: os notebooks baixam a base aqui
-└── .github/workflows/validar.yml      # CI: notebooks íntegros, script compila, sem chave de API
+└── .github/workflows/validar.yml      # CI: notebooks íntegros, scripts compilam, versões fixadas, sem chave de API
 ```
 
 ---
@@ -230,7 +299,8 @@ aed-visao-placas-transito/
 | Documento | Para quê |
 |---|---|
 | [`docs/arquitetura.md`](docs/arquitetura.md) | Como as partes do sistema se ligam, do dado à saída |
-| [`modelos/README.md`](modelos/README.md) | Ficha do modelo: arquitetura, dados, treino, métricas, limitações e licença |
+| [`modelos/README.md`](modelos/README.md) | Ficha do modelo: arquitetura, dados, treino, métricas, versão exportada, limitações e licença |
+| [`modelos/manifesto.json`](modelos/manifesto.json) | O modelo em um arquivo: entrada esperada, classes, métricas, latência, versões dos pacotes e sementes |
 | [`outputs/n2/README.md`](outputs/n2/README.md) | O que é cada tabela e figura da N2, e qual seção a gera |
 | [`outputs/n1/README.md`](outputs/n1/README.md) | O mesmo para a N1 |
 | [`docs/pipeline_classico_n1.md`](docs/pipeline_classico_n1.md) | A N1 em detalhe, incluindo a divisão de tarefas daquela etapa |
@@ -247,7 +317,7 @@ aed-visao-placas-transito/
 | Fernanda Andrade | 20241013700048 | Preparação para o treino: classes e desbalanceamento, base no formato do YOLO e aumento de dados medido nas placas | 3, 4 e 6 |
 | Alisson Leonardo | 20241013700170 | Avaliação: linha de base clássica no teste, comparação com o modelo, resultado por dia e por classe, e custo | 5 e 9 |
 | Vitor Manoel | 20241013700307 | Diagnóstico e documentação: curvas de treino, limiar de confiança, matriz de confusão e erros na validação; relatório técnico final | 8 |
-| Luiz Antônio Cecilio Andrade | 20241013700374 | Modelo e inferência: arquitetura e regra de escolha, treino, pipeline de inferência (`inferir.py`) e limitações | 7, 10 e 11 |
+| Luiz Antônio Cecilio Andrade | 20241013700374 | Modelo e inferência: arquitetura e regra de escolha, treino, pipeline de inferência (`inferir.py`), entrega para produção (ONNX, serviço e testes) e limitações | 7, 10 e 11; notebook da entrega |
 
 Cada integrante apresenta a própria parte no vídeo de defesa. A divisão de tarefas da N1 está em
 [`docs/pipeline_classico_n1.md`](docs/pipeline_classico_n1.md#7-divisão-de-tarefas-da-equipe-na-n1).

@@ -1,7 +1,8 @@
 # Saídas da N2
 
 Tudo aqui é gravado pelo notebook [`checkpoint2_modelo.ipynb`](../../notebooks/checkpoint2_modelo.ipynb)
-e regravado quando a seção correspondente roda de novo. A exceção são os arquivos `inspecao_*.csv`
+e regravado quando a seção correspondente roda de novo. Os arquivos `producao_*` vêm do notebook
+[`entrega_producao.ipynb`](../../notebooks/entrega_producao.ipynb). A exceção são os arquivos `inspecao_*.csv`
 e `vazamento_confirmado.csv`: eles guardam julgamentos visuais, feitos uma vez, que o notebook só lê.
 
 ## Divisão e base de treino (Seções 2 a 4)
@@ -54,6 +55,14 @@ e `vazamento_confirmado.csv`: eles guardam julgamentos visuais, feitos uma vez, 
 | `vazamento_confirmado.csv` | As 5 placas de validação e teste que também estão no treino |
 | `vazamento_impacto.csv` | Métricas com e sem as imagens dessas 5 placas |
 | `custo_linha_de_base_vs_modelo.csv` | Acerto, tempo por imagem (CPU e GPU) e tamanho da linha de base e do modelo |
+
+## Entrega para produção (notebook `entrega_producao.ipynb`)
+
+| Arquivo | Conteúdo |
+|---|---|
+| `producao_resumo.json` | Verificação do modelo exportado para ONNX (saída da rede e placas nas 802 imagens de validação e teste), latências e resultado da quantização |
+| `producao_latencia.csv` | Tamanho e latência na CPU do `.pt`, do `.onnx` e do `.onnx` quantizado: só a rede e o sistema inteiro, com mediana e percentil 95 |
+| `producao_quantizacao.csv` | ONNX float32 contra int8 na validação: tamanho, F1 e latência |
 
 ## Figuras (`figuras/`)
 
